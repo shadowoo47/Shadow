@@ -1,0 +1,10 @@
+{
+  "description": "A secure AI assistant for chatting and text-to-speech, with account authentication and personalized responses for a smoother, more private experience.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

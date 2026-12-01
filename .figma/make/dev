@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd Frontend
+exec pnpm exec vite --port "$PORT" --host 0.0.0.0 --strictPort

@@ -1,0 +1,90 @@
+# ─────────────────────────────────────────────────────────────
+# SHADOW — root .gitignore
+# Rule: never commit secrets, never commit model weights.
+# ─────────────────────────────────────────────────────────────
+
+# 1. SECRETS — hard block
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.pub
+config.local.json
+*.local.json
+
+# Runtime state that holds live tokens
+**/.runtime/
+
+# 2. MODEL FILES — weights/binaries are downloaded at runtime, never committed
+*.traineddata
+*.safetensors
+*.onnx
+*.ckpt
+*.gguf
+*.ggml
+*.bin
+*.pt
+*.pth
+*.npz
+*.h5
+*.tflite
+*.voice
+
+# 3. PYTHON
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+*.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# 4. NODE / FRONTEND
+node_modules/
+dist/
+build/
+.vite/
+.cache/
+*.tsbuildinfo
+
+# 5. RUNTIME OUTPUT & LOGS
+out/
+logs/
+*.log
+*.wav
+*.mp3
+*.opus
+*.flac
+
+# 6. OS / EDITOR
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+*.swo
+*~
+
+# 7. FIGMA MAKE (platform-managed workspace state, not project source)
+vite.config.*.timestamp-*
+*-debug.log*
+.claude-replay.*
+.tmp-*
+/.figma/design-context/
+/.plugins/
+/.opencode-skills/
+
+# pnpm lockfile created by the Figma Make preview installer (the project uses npm)
+Frontend/pnpm-lock.yaml

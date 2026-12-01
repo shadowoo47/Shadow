@@ -1,0 +1,12 @@
+{
+  "name": "shadow-playwright-sidecar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shadow's tab bridge: Playwright (playwright-core, Apache-2.0) over CDP to the Shadow browser (dedicated --user-data-dir, Chrome 136+ requirement). Speaks one-JSON-per-line on stdio.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "sidecar.mjs",
+  "dependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}

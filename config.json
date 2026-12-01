@@ -1,0 +1,141 @@
+{
+  "version": 2,
+  "default_provider": "edge-tts",
+  "output_dir": "out",
+  "open_browser": true,
+  "providers": {
+    "pocket-tts": {
+      "voice": "pocket:stuart_bell"
+    },
+    "piper": {
+      "model_dir": "voices/piper",
+      "voice": ""
+    },
+    "edge-tts": {
+      "voice": "en-CA-LiamNeural",
+      "speed": 1.0,
+      "volume": 1.0
+    },
+    "gemini": {
+      "voice": "Charon",
+      "model": "gemini-2.5-flash-preview-tts"
+    },
+    "elevenlabs": {
+      "voice": "pNInz6obpgDQGcFmaJgB",
+      "model": "eleven_multilingual_v2",
+      "stability": 0.5,
+      "similarity_boost": 0.75
+    }
+  },
+  "low_memory_mode": true,
+  "allow_fallback": true,
+  "default_tts_provider": "edge-tts",
+  "default_stt_provider": "realtimestt",
+  "default_nexus_provider": "ollama",
+  "nexus": {
+    "active_provider": "xkiro",
+    "allow_fallback": true,
+    "providers": {
+      "ollama": {
+        "model": "llama3.2:1b",
+        "online_enabled": false
+      },
+      "openai": {
+        "model": "gpt-4o-mini",
+        "online_enabled": false
+      },
+      "anthropic": {
+        "model": "claude-3-5-haiku-20241022",
+        "online_enabled": false
+      },
+      "groq": {
+        "model": "llama-3.1-8b-instant",
+        "online_enabled": true
+      },
+      "xai": {
+        "model": "grok-2-mini",
+        "online_enabled": false
+      },
+      "xkiro": {
+        "model": "qwen/qwen3.7-plus:free",
+        "online_enabled": true
+      },
+      "openrouter": {
+        "model": "meta-llama/llama-3.3-70b-instruct",
+        "online_enabled": false
+      },
+      "nvidia": {
+        "model": "meta/llama-3.3-70b-instruct",
+        "online_enabled": false
+      },
+      "cohere": {
+        "model": "command-a-03-2025",
+        "online_enabled": false
+      }
+    }
+  },
+  "stt": {
+    "active_provider": "realtimestt",
+    "allow_fallback": true,
+    "providers": {
+      "realtimestt": {
+        "model": "base.en",
+        "online_enabled": false
+      },
+      "whisper": {
+        "model": "tiny.en",
+        "online_enabled": false
+      },
+      "vosk": {
+        "model": "small-en",
+        "online_enabled": false
+      },
+      "groq-stt": {
+        "model": "whisper-large-v3",
+        "online_enabled": false
+      },
+      "gemini-stt": {
+        "model": "gemini-live",
+        "online_enabled": false
+      }
+    }
+  },
+  "tts": {
+    "active_provider": "edge-tts",
+    "allow_fallback": true,
+    "providers": {
+      "edge-tts": {
+        "voice": "en-GB-RyanNeural",
+        "speed": 1.0,
+        "volume": 1.0,
+        "online_enabled": true
+      },
+      "piper": {
+        "model_dir": "voices/piper",
+        "voice": "en_US-lessac-medium",
+        "online_enabled": false
+      },
+      "pocket-tts": {
+        "online_enabled": false,
+        "voice": "pocket:stuart_bell"
+      },
+      "elevenlabs": {
+        "voice": "nPczCjzI2devNBz1zQrb",
+        "voice_id": "nPczCjzI2devNBz1zQrb",
+        "model": "eleven_multilingual_v2",
+        "stability": 0.5,
+        "similarity_boost": 0.75,
+        "online_enabled": false
+      },
+      "gemini": {
+        "voice": "Charon",
+        "model": "gemini-2.5-flash-preview-tts",
+        "online_enabled": false
+      }
+    }
+  },
+  "ui": {
+    "view": "vox",
+    "active_session_id": "session-init"
+  }
+}

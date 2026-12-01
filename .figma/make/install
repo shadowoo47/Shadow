@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# The previewable app is the React dashboard in Frontend/. The Python backend
+# (NLUI/) needs a local Python + model toolchain and is not run in the preview.
+exec pnpm --dir Frontend install --prefer-offline --no-frozen-lockfile
