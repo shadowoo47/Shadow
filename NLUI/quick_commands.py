@@ -762,11 +762,12 @@ def _fill(template: str, **fields: str) -> str:
 class QuickCommand:
     """A resolved instant command (no LLM involved)."""
 
-    __slots__ = ("kind", "site", "site_label", "url", "query", "search_engine", "scope")
+    __slots__ = ("kind", "site", "site_label", "url", "query", "search_engine", "scope",
+                 "question")
 
     def __init__(self, kind: str, *, site: str = "", site_label: str = "",
                  url: str = "", query: str = "", search_engine: str = "",
-                 scope: str = "one") -> None:
+                 scope: str = "one", question: bool = False) -> None:
         self.kind = kind              # open | search | play_popular | play | youtube_search
         self.site = site
         self.site_label = site_label
@@ -774,6 +775,7 @@ class QuickCommand:
         self.query = query
         self.search_engine = search_engine
         self.scope = scope            # close_last: one | batch | name
+        self.question = question      # asked as "who/what is ...", not a command
 
     @property
     def subject(self) -> str:
@@ -975,7 +977,7 @@ def match(text: str) -> QuickCommand | None:
         if _KNOWLEDGE_STOP.search(query):
             return None
         return QuickCommand("knowledge", query=query, search_engine="wikipedia",
-                            site="wikipedia", site_label="Wikipedia")
+                            site="wikipedia", site_label="Wikipedia", question=True)
 
     # ---- play ...
     m = _PLAY_RE.match(raw)

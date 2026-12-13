@@ -117,7 +117,8 @@ The full walkthrough, the database SQL and the provider checklist are in
 | Variable | Default | Effect |
 |---|---|---|
 | `SHADOW_ROUTE_BUDGET_S` | 1.2 | Classifier budget before falling through to the LLM |
-| `SHADOW_GROUNDING_TIMEOUT` | 3.0 | Cap on realtime web grounding |
+| `SHADOW_GROUNDING_TIMEOUT` | 10.0 | Cap on realtime web grounding, fallbacks included |
+| `SHADOW_SEARCH_TIMEOUT` | 3.0 | Timeout for DuckDuckGo and for Wikipedia |
 | `SHADOW_WAKE_CLASSIFIER_TIMEOUT` | 1.5 | Cap on wake-phrase classification |
 | `SHADOW_STT_PROBE_S` | 0.45 | Silence before the endpoint probe |
 | `SHADOW_STT_HOLD_S` | 1.1 | Wait after a finished-sounding sentence |

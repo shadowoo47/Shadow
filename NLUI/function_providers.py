@@ -280,7 +280,7 @@ def tavily_search(query: str, n: int = 5) -> list[dict]:
                        headers={"Authorization": f"Bearer {s['api_key']}"},
                        json={"query": query, "max_results": n,
                              "search_depth": s["model"] if s["model"] in ("basic", "advanced") else "basic"},
-                       timeout=10)
+                       timeout=4)  # leaves room for the fallbacks
         if r.status_code != 200:
             return []
         return [{"title": x.get("title", ""), "snippet": (x.get("content") or "")[:400],

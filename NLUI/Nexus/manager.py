@@ -225,7 +225,7 @@ def _env_float(name: str, default: float) -> float:
 #: the classifier is a shortcut, never a gate (video: "I'll check, sir."
 #: arrives at once).
 ROUTE_BUDGET_S = _env_float("SHADOW_ROUTE_BUDGET_S", 1.2)
-GROUNDING_TIMEOUT_S = _env_float("SHADOW_GROUNDING_TIMEOUT", 3.0)
+GROUNDING_TIMEOUT_S = _env_float("SHADOW_GROUNDING_TIMEOUT", 10.0)
 WAKE_CLASSIFIER_TIMEOUT_S = _env_float("SHADOW_WAKE_CLASSIFIER_TIMEOUT", 1.5)
 # VOX: if the brain has said nothing this long, Shadow says "One moment,
 # sir." rather than sitting in silence (the video does exactly this).
@@ -806,6 +806,19 @@ class NexusManager:
         # (realtime feel); the brain is never billed.
         if _wake_clean is None:
             _qcs = quick_commands.parse_multi(_last_user)
+            # A "who/what is ..." question is not a command. With a brain to
+            # answer it, live questions belong to Tavily → DuckDuckGo →
+            # Wikipedia, and the Wikipedia shortcut must not be a dead end.
+            _lookup = (
+                len(_qcs) == 1 and getattr(_qcs[0], "question", False)
+                and nexus_registry.resolve_routing(request.provider)[0] is not None
+            )
+            if _lookup and not _FOLLOWUP_PRONOUNS.search(_qcs[0].query):
+                # "who is X" still names X for a later "what is his ..."
+                self._remember_entity(session_id, _qcs[0].query)
+            if _lookup and (_followup_entity or (_jc is not None and _jc.category == "realtime")):
+                _realtime_subject = _routing_query
+                _qcs = []
             if _qcs:
                 _qc = _qcs[0]
                 _pre = quick_commands.opening_line(_qc)
@@ -815,6 +828,15 @@ class NexusManager:
                 _post, _ok, _results = await asyncio.to_thread(
                     quick_commands.finish_all, _qcs
                 )
+                if _lookup and not _ok:
+                    # No Wikipedia page under that exact title (or it is
+                    # unreachable): search properly instead of giving up.
+                    _realtime_subject = _routing_query
+                    _spoke_any_ack = bool(_pre)
+                    activity.record("query_router", "lookup_fallthrough",
+                                    status="ok", subject=_qc.query[:80])
+                    _qcs = []
+            if _qcs:
                 # §8: a knowledge/open/play turn names an ENTITY the next
                 # turn's pronouns can refer back to.
                 for _c0 in _qcs:

@@ -39,7 +39,7 @@ _UA = (
     "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 )
 
-TIMEOUT_S = float(__import__("os").environ.get("SHADOW_SEARCH_TIMEOUT", "8"))
+TIMEOUT_S = float(__import__("os").environ.get("SHADOW_SEARCH_TIMEOUT", "3"))
 MAX_RESULTS = 5
 CACHE_TTL_S = 120.0
 CACHE_MAX = 64
@@ -58,6 +58,7 @@ class SearchResult:
     title: str
     snippet: str
     url: str = ""
+    engine: str = "DuckDuckGo"   # which source in the chain returned it
 
     def as_dict(self) -> dict[str, str]:
         return {"title": self.title, "snippet": self.snippet, "url": self.url}
@@ -101,7 +102,7 @@ def _tavily(query: str, n: int) -> list[SearchResult]:
     try:
         import function_providers as _fp
 
-        return [SearchResult(title=r["title"], snippet=r["snippet"], url=r["url"])
+        return [SearchResult(title=r["title"], snippet=r["snippet"], url=r["url"], engine="Tavily")
                 for r in _fp.tavily_search(query, n) if r.get("title")]
     except Exception as exc:
         logger.debug("tavily unavailable: %s", type(exc).__name__)
@@ -140,6 +141,7 @@ def _wikipedia(query: str, n: int) -> list[SearchResult]:
     """Wikipedia search + summaries. Authoritative for entity questions."""
 
     out: list[SearchResult] = []
+    deadline = time.monotonic() + TIMEOUT_S
     try:
         resp = httpx.get(
             _WIKI_SEARCH,
@@ -165,23 +167,27 @@ def _wikipedia(query: str, n: int) -> list[SearchResult]:
         if not title:
             continue
         snippet = _strip(hit.get("snippet") or "")
-        try:
-            s = httpx.get(
-                _WIKI_SUMMARY + title.replace(" ", "_"),
-                headers={"User-Agent": "Shadow/1.0 (assistant)"},
-                timeout=TIMEOUT_S,
-            )
-            if s.status_code == 200:
-                extract = str((s.json() or {}).get("extract") or "").strip()
-                if extract:
-                    snippet = extract[:400]
-        except Exception:
-            pass
+        # Summaries are a bonus: once the time is spent, keep the snippets.
+        remaining = deadline - time.monotonic()
+        if remaining > 0:
+            try:
+                s = httpx.get(
+                    _WIKI_SUMMARY + title.replace(" ", "_"),
+                    headers={"User-Agent": "Shadow/1.0 (assistant)"},
+                    timeout=remaining,
+                )
+                if s.status_code == 200:
+                    extract = str((s.json() or {}).get("extract") or "").strip()
+                    if extract:
+                        snippet = extract[:400]
+            except Exception:
+                pass
         out.append(
             SearchResult(
                 title=title,
                 snippet=snippet,
                 url=f"https://en.wikipedia.org/wiki/{title.replace(' ', '_')}",
+                engine="Wikipedia",
             )
         )
     return out
@@ -261,11 +267,14 @@ def gather(query: str, n: int = MAX_RESULTS) -> str:
         if r.snippet:
             lines.append(f"    {r.snippet[:400]}")
     lines.append("")
+    engine = results[0].engine
+    opener = ("According to Wikipedia, ..." if engine == "Wikipedia"
+              else f"From {engine}, according to <site>, ...")
     lines.append(
         "Answer from these results. If they do not contain the answer, say so "
         "plainly rather than guessing. When a result gives you the answer, "
-        "attribute it in your reply — begin with 'From DuckDuckGo, according "
-        "to <site>, ...' naming that result's source site."
+        f"attribute it in your reply — begin with '{opener}' "
+        "naming that result's source site."
     )
     return "\n".join(lines)
 
