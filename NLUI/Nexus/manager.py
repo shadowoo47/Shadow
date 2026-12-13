@@ -1041,6 +1041,7 @@ class NexusManager:
 
                 if not _spoke_any_ack:
                     # "I'll check, sir." — then the answer (video, weather).
+                    _spoke_any_ack = True
                     yield NexusStatusEvent(state="streaming")
                     yield NexusDeltaEvent(text=f"{quick_commands.check_ack()} ")
                 _grounding = await asyncio.wait_for(

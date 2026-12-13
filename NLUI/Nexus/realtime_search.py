@@ -26,8 +26,9 @@ import asyncio
 import html
 import logging
 import re
+import threading
 import time
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 from dataclasses import dataclass
 
 import httpx
@@ -48,7 +49,11 @@ _DDG_URL = "https://html.duckduckgo.com/html/"
 _WIKI_SEARCH = "https://en.wikipedia.org/w/api.php"
 _WIKI_SUMMARY = "https://en.wikipedia.org/api/rest_v1/page/summary/"
 
-_RE_TITLE = re.compile(r'class="result__a"[^>]*>(.*?)</a>', re.S)
+_RE_RESULT_LINK = re.compile(
+    r'<a\b([^>]*\bclass="[^"]*\bresult__a\b[^"]*"[^>]*)>(.*?)</a>',
+    re.S | re.I,
+)
+_RE_HREF = re.compile(r'\bhref=["\']([^"\']+)["\']', re.I)
 _RE_SNIPPET = re.compile(r'class="result__snippet"[^>]*>(.*?)</a>', re.S)
 _RE_TAG = re.compile(r"<[^>]+>")
 
@@ -65,6 +70,7 @@ class SearchResult:
 
 
 _cache: dict[str, tuple[float, list[SearchResult]]] = {}
+_cache_lock = threading.Lock()
 
 
 def _strip(raw: str) -> str:
@@ -74,21 +80,40 @@ def _strip(raw: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def _extract_ddg_url(attrs: str) -> str:
+    """Extract and unwrap the target URL from a DuckDuckGo result anchor."""
+    m = _RE_HREF.search(attrs or "")
+    if not m:
+        return ""
+    href = html.unescape(m.group(1)).strip()
+    if href.startswith("//"):
+        href = "https:" + href
+    parsed = urlparse(href)
+    if parsed.path.startswith("/l/") or parsed.path == "/l":
+        qs = parse_qs(parsed.query)
+        target = (qs.get("uddg") or [""])[0]
+        if target:
+            href = unquote(target).strip()
+    return href if href.startswith(("http://", "https://")) else ""
+
+
 def _cache_get(key: str) -> list[SearchResult] | None:
-    hit = _cache.get(key)
-    if not hit:
-        return None
-    ts, value = hit
-    if time.time() - ts > CACHE_TTL_S:
-        _cache.pop(key, None)
-        return None
-    return value
+    with _cache_lock:
+        hit = _cache.get(key)
+        if not hit:
+            return None
+        ts, value = hit
+        if time.time() - ts > CACHE_TTL_S:
+            _cache.pop(key, None)
+            return None
+        return value
 
 
 def _cache_put(key: str, value: list[SearchResult]) -> None:
-    if len(_cache) >= CACHE_MAX:
-        _cache.clear()
-    _cache[key] = (time.time(), value)
+    with _cache_lock:
+        if len(_cache) >= CACHE_MAX:
+            _cache.clear()
+        _cache[key] = (time.time(), value)
 
 
 # --------------------------------------------------------------------------
@@ -123,14 +148,15 @@ def _duckduckgo(query: str, n: int) -> list[SearchResult]:
         if resp.status_code != 200:
             logger.debug("ddg status %s", resp.status_code)
             return []
-        titles = _RE_TITLE.findall(resp.text)
+        links = _RE_RESULT_LINK.findall(resp.text)
         snippets = _RE_SNIPPET.findall(resp.text)
         out: list[SearchResult] = []
-        for i in range(min(len(titles), n)):
-            title = _strip(titles[i])
+        for i, (attrs, raw_title) in enumerate(links[:n]):
+            title = _strip(raw_title)
             snippet = _strip(snippets[i]) if i < len(snippets) else ""
+            url = _extract_ddg_url(attrs)
             if title:
-                out.append(SearchResult(title=title, snippet=snippet))
+                out.append(SearchResult(title=title, snippet=snippet, url=url, engine="DuckDuckGo"))
         return out
     except Exception as exc:
         logger.debug("ddg failed: %s", exc)
@@ -167,12 +193,13 @@ def _wikipedia(query: str, n: int) -> list[SearchResult]:
         if not title:
             continue
         snippet = _strip(hit.get("snippet") or "")
+        slug = quote(title.replace(" ", "_"), safe="")
         # Summaries are a bonus: once the time is spent, keep the snippets.
         remaining = deadline - time.monotonic()
         if remaining > 0:
             try:
                 s = httpx.get(
-                    _WIKI_SUMMARY + title.replace(" ", "_"),
+                    _WIKI_SUMMARY + slug,
                     headers={"User-Agent": "Shadow/1.0 (assistant)"},
                     timeout=remaining,
                 )
@@ -186,7 +213,7 @@ def _wikipedia(query: str, n: int) -> list[SearchResult]:
             SearchResult(
                 title=title,
                 snippet=snippet,
-                url=f"https://en.wikipedia.org/wiki/{title.replace(' ', '_')}",
+                url=f"https://en.wikipedia.org/wiki/{slug}",
                 engine="Wikipedia",
             )
         )

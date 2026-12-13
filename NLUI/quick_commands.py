@@ -1000,7 +1000,7 @@ def match(text: str) -> QuickCommand | None:
             return QuickCommand("play_popular", query=query, site="youtube",
                                 site_label="YouTube",
                                 url="https://www.youtube.com/results?search_query="
-                                    + re.sub(r"\s+", "+", query) + "&sp=CAMSAhAB")  # view count sorted
+                                    + urllib.parse.quote_plus(query) + "&sp=CAMSAhAB")  # view count sorted
         return QuickCommand("play", query=query, site="youtube", site_label="YouTube")
 
     # ---- <engine> search <q> / search <q> on <engine> / plain "search for X"
@@ -1025,7 +1025,7 @@ def match(text: str) -> QuickCommand | None:
             kind = "youtube_search" if engine_key == "youtube" else "search"
             return QuickCommand(kind, query=query, search_engine=engine_key,
                                 site=engine_key, site_label=label,
-                                url=url_tmpl.format(q=re.sub(r"\s+", "+", query)))
+                                url=url_tmpl.format(q=urllib.parse.quote_plus(query)))
     return None
 
 
@@ -1229,7 +1229,7 @@ def _wiki_summary(query: str, sentences: int = 2, max_chars: int = 340) -> tuple
 
     Returns ("", "not_found") when the topic has no entry and ("", "error…")
     on network failure — the caller speaks an honest prerecorded line."""
-    slug = urllib.parse.quote((query or "").strip().replace(" ", "_"))
+    slug = urllib.parse.quote((query or "").strip().replace(" ", "_"), safe="")
     if not slug:
         return "", "empty"
     url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{slug}"

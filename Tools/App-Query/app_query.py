@@ -539,7 +539,6 @@ KNOWN_WEBSITES: dict[str, str] = {
     "chatgpt": "https://chatgpt.com",
     "claude": "https://claude.ai",
     "gemini": "https://gemini.google.com",
-    "gmail": "https://mail.google.com",
     "udemy": "https://www.udemy.com",
     "coursera": "https://www.coursera.org",
     "steam": "https://store.steampowered.com",
