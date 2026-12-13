@@ -220,7 +220,7 @@ class TestNexusBrain(unittest.TestCase):
         wav_bytes = wav_io.getvalue()
 
         # Offline routing test (default)
-        with patch("server.auditory_engine.transcribe_file", return_value={"success": True, "data": {"text": "offline test", "provider": "whisper-file"}}):
+        with patch("server.auditory_engine.transcribe_file_with", return_value={"success": True, "data": {"text": "offline test", "provider": "whisper-file"}}):
             res = self.client.post(
                 "/api/stt/transcribe",
                 files={"file": ("test.wav", wav_bytes, "audio/wav")},

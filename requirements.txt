@@ -61,7 +61,7 @@ RealtimeSTT==0.3.104; python_version < "3.11"
 # Attached audio files are transcribed with openai/whisper (base.en).
 openai-whisper
 faster-whisper>=1.0.0
-webrtcvad>=2.0.10
+webrtcvad-wheels>=2.0.14
 groq>=0.9.0
 # Gemini STT uses the new unified SDK (`from google import genai`).
 google-genai>=1.0.0

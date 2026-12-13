@@ -753,8 +753,19 @@ class NexusManager:
         # beside READY. With the wake word it is advice for Nexus; without
         # it, screen and image turns are answered directly and realtime
         # turns are grounded through Tavily → DuckDuckGo → Wikipedia.
+        # §8: resolve a pronoun follow-up BEFORE any classification, so both
+        # the local classifier and the router read who "his" refers to.
+        # Wake turns are left alone: the brain decides those.
+        _routing_query = _last_user
+        _followup_entity = ""
+        if _wake_clean is None and _FOLLOWUP_PRONOUNS.search(_last_user or "") and \
+                len((_last_user or "").split()) <= _FOLLOWUP_MAX_WORDS:
+            _followup_entity = self._recall_entity(session_id)
+            if _followup_entity:
+                _routing_query = _resolve_followup(_last_user, _followup_entity)
+
         _jc = None
-        _jq = (_wake_clean if _wake_clean is not None else _last_user) or ""
+        _jq = (_wake_clean if _wake_clean is not None else _routing_query) or ""
         if _jq.strip():
             try:
                 import jarvis_classifier as _jcm
@@ -880,27 +891,22 @@ class NexusManager:
                         pass
                 return
 
-            # ---- §8: resolve a pronoun follow-up BEFORE routing ----------
+            # ---- §8: a resolved pronoun follow-up ------------------------
             # The rewritten query is used for classification + realtime
             # grounding; the brain still receives the user's original
             # words (the transcript is never edited).
-            _routing_query = _last_user
-            if _FOLLOWUP_PRONOUNS.search(_last_user or "") and \
-                    len((_last_user or "").split()) <= _FOLLOWUP_MAX_WORDS:
-                _entity = self._recall_entity(session_id)
-                if _entity:
-                    _routing_query = _resolve_followup(_last_user, _entity)
-                    request.thinking_effort = "off"
-                    try:
-                        import admin_log as _al
+            if _followup_entity:
+                request.thinking_effort = "off"
+                try:
+                    import admin_log as _al
 
-                        _al.record("chat", "followup_resolved", status="ok",
-                                   entity=_entity[:80],
-                                   before=str(_last_user)[:200],
-                                   after=str(_routing_query)[:200])
-                    except Exception:
-                        pass
-                    activity.record("chat", "followup_resolved", status="ok")
+                    _al.record("chat", "followup_resolved", status="ok",
+                               entity=_followup_entity[:80],
+                               before=str(_last_user)[:200],
+                               after=str(_routing_query)[:200])
+                except Exception:
+                    pass
+                activity.record("chat", "followup_resolved", status="ok")
 
             # ---- Query classification router -----------------------------
             # quick_commands (above) handles the obvious imperative cases
@@ -937,7 +943,7 @@ class NexusManager:
                 if _qc_plan is not None:
                     _rt = [i for i in _qc_plan.intents if i.kind == "realtime"]
                     if _rt:
-                        _realtime_subject = _rt[0].subject or _last_user
+                        _realtime_subject = _rt[0].subject or _routing_query
                 if _opening and not _spoke_opening:
                     yield NexusStatusEvent(state="streaming")
                     yield NexusDeltaEvent(text=f"{_opening} ")

@@ -91,7 +91,7 @@ def _ensure_torch_silero() -> None:
     # 0.5) heal any corrupt hub zips left by interrupted downloads
     try:
         import torch.hub as _hub_purge
-        _hub_tmp = _P(_hub_purge.get_dir())
+        _hub_tmp = Path(_hub_purge.get_dir())
         for _zp in _hub_tmp.glob("*.zip"):
             _ok = False
             try:
